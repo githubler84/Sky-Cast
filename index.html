@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zaply | Nexus</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: #030305;
+            color: #e0e0ff;
+            display: flex;
+            min-height: 100vh;
+            overflow-x: hidden;
+            perspective: 1000px;
+        }
+
+        .cyber-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-image: 
+                linear-gradient(rgba(0, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            z-index: -1;
+            animation: gridDrift 15s linear infinite;
+        }
+
+        @keyframes gridDrift {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(40px); }
+        }
+
+        .scanline {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 10vh;
+            background: linear-gradient(to bottom, transparent, rgba(0, 255, 255, 0.1), transparent);
+            z-index: 999;
+            pointer-events: none;
+            animation: scan 6s linear infinite;
+        }
+
+        @keyframes scan {
+            0% { transform: translateY(-100vh); }
+            100% { transform: translateY(200vh); }
+        }
+
+        .sidebar {
+            width: 280px;
+            background: rgba(8, 8, 12, 0.85);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(0, 255, 255, 0.1);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            height: 100vh;
+            left: 0;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo-container {
+            padding: 30px;
+            font-size: 2rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            color: #fff;
+            text-shadow: 0 0 15px rgba(0, 255, 255, 0.6);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo-icon {
+            width: 30px;
+            height: 30px;
+            background: linear-gradient(45deg, #00ffff, #b026ff);
+            border-radius: 8px;
+            box-shadow: 0 0 20px rgba(176, 38, 255, 0.5);
+            animation: pulse 2s infinite alternate;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 10px rgba(0, 255, 255, 0.4); }
+            100% { transform: scale(1.05); box-shadow: 0 0 25px rgba(176, 38, 255, 0.6); }
+        }
+
+        .nav-links {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .nav-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            padding: 15px 20px;
+            border-radius: 12px;
+            color: #8888aa;
+            font-size: 1rem;
+            font-weight: 600;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: relative;
+        }
+
+        .nav-btn:hover {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.03);
+            padding-left: 25px;
+        }
+
+        .nav-btn.active {
+            background: rgba(0, 255, 255, 0.05);
+            color: #00ffff;
+            border-color: rgba(0, 255, 255, 0.3);
+            box-shadow: inset 0 0 20px rgba(0, 255, 255, 0.05);
+            padding-left: 25px;
+        }
+
+        .main-content {
+            flex: 1;
+            margin-left: 280px;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .top-bar {
+            height: 80px;
+            background: rgba(3, 3, 5, 0.9);
+            backdrop-filter: blur(15px);
+            border-bottom: 1px solid rgba(0, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            padding: 0 50px;
+            position: sticky;
+            top: 0;
+            z-index: 90;
+        }
+
+        .page-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #fff;
+            letter-spacing: 1px;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
+            position: relative;
+        }
+
+        .page-title::after {
+            content: '_';
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+
+        .view {
+            display: none;
+            padding: 50px;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .view.active {
+            display: block;
+            animation: slideUpFade 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes slideUpFade {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin-bottom: 50px;
+        }
+
+        .stat-card {
+            background: rgba(15, 15, 25, 0.6);
+            backdrop-filter: blur(15px);
+            padding: 30px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 2px;
+            background: linear-gradient(90deg, transparent, #00ffff, transparent);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            background: rgba(20, 20, 35, 0.8);
+            border-color: rgba(0, 255, 255, 0.3);
+            box-shadow: 0 10px 40px rgba(0, 255, 255, 0.15);
+        }
+
+        .stat-card:hover::before {
+            opacity: 1;
+        }
+
+        .stat-title {
+            font-size: 0.9rem;
+            color: #8888aa;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .stat-value {
+            font-size: 3.5rem;
+            font-weight: 800;
+            color: #fff;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+        }
+
+        .projects-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 40px;
+            perspective: 1000px;
+        }
+
+        .project-card {
+            background: rgba(15, 15, 25, 0.8);
+            border-radius: 20px;
+            padding: 30px;
+            border: 1px solid rgba(176, 38, 255, 0.3);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.1s, opacity 0.4s ease, transform 0.4s ease;
+            position: relative;
+            transform-style: preserve-3d;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .project-card:hover {
+            border-color: #00ffff;
+            box-shadow: 0 20px 50px rgba(0, 255, 255, 0.2);
+        }
+
+        .card-content {
+            transform: translateZ(30px);
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .project-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            gap: 10px;
+        }
+
+        .project-tag {
+            background: rgba(0, 255, 255, 0.1);
+            color: #00ffff;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border: 1px solid rgba(0, 255, 255, 0.3);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .like-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #8888aa;
+            padding: 8px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: bold;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform: translateZ(20px);
+        }
+
+        .like-btn:hover {
+            background: rgba(255, 50, 100, 0.1);
+            color: #ff3366;
+            border-color: #ff3366;
+            transform: translateZ(20px) scale(1.1);
+        }
+
+        .like-btn.liked {
+            background: #ff3366;
+            color: #fff;
+            border-color: #ff3366;
+            box-shadow: 0 0 15px rgba(255, 50, 100, 0.5);
+        }
+
+        .delete-btn {
+            background: rgba(255, 50, 50, 0.1);
+            border: 1px solid rgba(255, 50, 50, 0.3);
+            color: #ff5555;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            transform: translateZ(20px);
+        }
+
+        .delete-btn:hover {
+            background: #ff3333;
+            color: #ffffff;
+            border-color: #ff3333;
+            box-shadow: 0 0 15px rgba(255, 50, 50, 0.6);
+            transform: translateZ(20px) scale(1.1);
+        }
+
+        .project-title {
+            font-size: 1.6rem;
+            color: #fff;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .project-author {
+            color: #b026ff;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .project-desc {
+            color: #aaa;
+            line-height: 1.6;
+            margin-bottom: 30px;
+            flex-grow: 1;
+        }
+
+        .project-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding-top: 20px;
+        }
+
+        .view-count {
+            color: #8888aa;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .action-link {
+            color: #00ffff;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s;
+        }
+
+        .action-link:hover {
+            text-shadow: 0 0 10px #00ffff;
+        }
+
+        .form-container {
+            background: rgba(15, 15, 25, 0.8);
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            padding: 50px;
+            border-radius: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 10px;
+            color: #8888aa;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 0.85rem;
+        }
+
+        .form-input {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            color: #fff;
+            font-size: 1rem;
+            transition: all 0.3s;
+            outline: none;
+        }
+
+        .form-input:focus {
+            border-color: #00ffff;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.2);
+            background: rgba(0, 255, 255, 0.02);
+        }
+
+        textarea.form-input {
+            min-height: 150px;
+            resize: vertical;
+        }
+
+        .submit-btn {
+            background: linear-gradient(90deg, #00ffff, #b026ff);
+            color: #fff;
+            border: none;
+            padding: 18px 30px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 800;
+            cursor: pointer;
+            width: 100%;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: all 0.3s ease;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(176, 38, 255, 0.4);
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="cyber-grid"></div>
+    <div class="scanline"></div>
+
+    <aside class="sidebar">
+        <div class="logo-container">
+            <div class="logo-icon"></div>
+            ZAPLY
+        </div>
+        <div class="nav-links">
+            <button class="nav-btn active" id="btn-overview" data-target="overview" data-title="Overview">Overview</button>
+            <button class="nav-btn" id="btn-discover" data-target="discover" data-title="Discover">Discover</button>
+            <button class="nav-btn" id="btn-create" data-target="create" data-title="Create">Create</button>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="top-bar">
+            <div class="page-title" id="page-header-title">Overview</div>
+        </header>
+
+        <div id="view-overview" class="view active">
+            <div class="dashboard-grid">
+                <div class="stat-card">
+                    <div class="stat-title">Active Projects</div>
+                    <div class="stat-value" id="dash-projects">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-title">Network Views</div>
+                    <div class="stat-value" id="dash-views">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-title">Total Engagements</div>
+                    <div class="stat-value" id="dash-likes">0</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-discover" class="view">
+            <div class="projects-grid" id="projects-container"></div>
+        </div>
+
+        <div id="view-create" class="view">
+            <div class="form-container">
+                <form id="create-form">
+                    <div class="form-group">
+                        <label>Project Designation</label>
+                        <input type="text" class="form-input" id="input-title" required placeholder="e.g. Quantum Engine V2">
+                    </div>
+                    <div class="form-group">
+                        <label>Creator Alias</label>
+                        <input type="text" class="form-input" id="input-author" required placeholder="Your handle">
+                    </div>
+                    <div class="form-group">
+                        <label>Sector</label>
+                        <select class="form-input" id="input-category">
+                            <option value="Artificial Intelligence">Artificial Intelligence</option>
+                            <option value="Web3 Architecture">Web3 Architecture</option>
+                            <option value="Simulation">Simulation</option>
+                            <option value="Hardware Interface">Hardware Interface</option>
+                            <option value="Experimental">Experimental</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Access URL (Optional)</label>
+                        <input type="url" class="form-input" id="input-link" placeholder="https://...">
+                    </div>
+                    <div class="form-group">
+                        <label>Data Log (Description)</label>
+                        <textarea class="form-input" id="input-desc" required placeholder="Detail the parameters of your build..."></textarea>
+                    </div>
+                    <button type="submit" class="submit-btn">Deploy to Network</button>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const seedData = [
+            {
+                id: "seed-test",
+                title: "Test Project",
+                author: "System Admin",
+                category: "Experimental",
+                desc: "This is a basic system test protocol to ensure data fetching, rendering, and engagement algorithms are functioning optimally.",
+                link: "",
+                views: 0,
+                likes: 0
+            }
+        ];
+
+        function checkAndFixData() {
+            let db = JSON.parse(localStorage.getItem('zaply_db'));
+            if (!db || !Array.isArray(db) || db.length === 0 || (db.length > 0 && typeof db[0].views === 'undefined')) {
+                localStorage.setItem('zaply_db', JSON.stringify(seedData));
+            }
+        }
+
+        function typeWriterEffect(text) {
+            const el = document.getElementById('page-header-title');
+            el.innerText = '';
+            let i = 0;
+            function type() {
+                if (i < text.length) {
+                    el.innerText += text.charAt(i);
+                    i++;
+                    setTimeout(type, 30);
+                }
+            }
+            type();
+        }
+
+        function navigate(viewTarget, title) {
+            document.querySelectorAll('.view').forEach(v => {
+                v.classList.remove('active');
+            });
+            document.querySelectorAll('.nav-btn').forEach(b => {
+                b.classList.remove('active');
+            });
+
+            const targetView = document.getElementById('view-' + viewTarget);
+            const targetBtn = document.getElementById('btn-' + viewTarget);
+
+            if (targetView) targetView.classList.add('active');
+            if (targetBtn) targetBtn.classList.add('active');
+            
+            typeWriterEffect(title);
+
+            if (viewTarget === 'overview') {
+                refreshDashboardMath();
+            } else if (viewTarget === 'discover') {
+                renderProjects();
+            }
+        }
+
+        function setupNavigation() {
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const target = this.getAttribute('data-target');
+                    const title = this.getAttribute('data-title');
+                    navigate(target, title);
+                });
+            });
+        }
+
+        function refreshDashboardMath() {
+            const db = JSON.parse(localStorage.getItem('zaply_db')) || [];
+            
+            let totalProjects = db.length;
+            let totalViews = 0;
+            let totalLikes = 0;
+
+            db.forEach(item => {
+                totalViews += (item.views || 0);
+                totalLikes += (item.likes || 0);
+            });
+
+            document.getElementById('dash-projects').innerText = totalProjects.toLocaleString();
+            document.getElementById('dash-views').innerText = totalViews.toLocaleString();
+            document.getElementById('dash-likes').innerText = totalLikes.toLocaleString();
+        }
+
+        window.toggleLike = function(projectId) {
+            let db = JSON.parse(localStorage.getItem('zaply_db')) || [];
+            let isCurrentlyLiked = localStorage.getItem('zaply_liked_' + projectId) === 'true';
+
+            const projectIndex = db.findIndex(p => p.id === projectId);
+            
+            if (projectIndex !== -1) {
+                if (isCurrentlyLiked) {
+                    db[projectIndex].likes = Math.max(0, (db[projectIndex].likes || 0) - 1);
+                    localStorage.setItem('zaply_liked_' + projectId, 'false');
+                } else {
+                    db[projectIndex].likes = (db[projectIndex].likes || 0) + 1;
+                    localStorage.setItem('zaply_liked_' + projectId, 'true');
+                }
+
+                localStorage.setItem('zaply_db', JSON.stringify(db));
+                renderProjects(); 
+            }
+        };
+
+        window.deleteProject = function(projectId) {
+            let db = JSON.parse(localStorage.getItem('zaply_db')) || [];
+            db = db.filter(p => p.id !== projectId);
+            localStorage.setItem('zaply_db', JSON.stringify(db));
+            localStorage.removeItem('zaply_liked_' + projectId);
+            renderProjects();
+        };
+
+        window.registerView = function(projectId, link) {
+            let db = JSON.parse(localStorage.getItem('zaply_db')) || [];
+            const projectIndex = db.findIndex(p => p.id === projectId);
+            
+            if (projectIndex !== -1) {
+                db[projectIndex].views = (db[projectIndex].views || 0) + 1;
+                localStorage.setItem('zaply_db', JSON.stringify(db));
+            }
+            
+            if(link && link !== 'null') {
+                window.open(link, '_blank');
+            }
+            renderProjects();
+        };
+
+        document.getElementById('create-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const newEntry = {
+                id: 'proj-' + Date.now(),
+                title: document.getElementById('input-title').value,
+                author: document.getElementById('input-author').value,
+                category: document.getElementById('input-category').value,
+                link: document.getElementById('input-link').value,
+                desc: document.getElementById('input-desc').value,
+                views: 0,
+                likes: 0
+            };
+
+            let db = JSON.parse(localStorage.getItem('zaply_db')) || [];
+            db.unshift(newEntry);
+            localStorage.setItem('zaply_db', JSON.stringify(db));
+
+            this.reset();
+            navigate('discover', 'Global Network');
+        });
+
+        function apply3DEffect() {
+            document.querySelectorAll('.project-card').forEach(card => {
+                card.addEventListener('mousemove', e => {
+                    const rect = card.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    const centerX = rect.width / 2;
+                    const centerY = rect.height / 2;
+                    const rotateX = ((y - centerY) / centerY) * -10;
+                    const rotateY = ((x - centerX) / centerX) * 10;
+                    card.style.transform = 'rotateX(' + rotateX + 'deg) rotateY(' + rotateY + 'deg)';
+                });
+                card.addEventListener('mouseleave', () => {
+                    card.style.transform = 'rotateX(0) rotateY(0)';
+                });
+            });
+        }
+
+        function renderProjects() {
+            const container = document.getElementById('projects-container');
+            container.innerHTML = '';
+
+            const db = JSON.parse(localStorage.getItem('zaply_db')) || [];
+
+            db.forEach(proj => {
+                const isLiked = localStorage.getItem('zaply_liked_' + proj.id) === 'true';
+                
+                const card = document.createElement('div');
+                card.className = 'project-card';
+                
+                let linkVal = proj.link ? proj.link : 'null';
+                let linkText = proj.link ? 'Launch Terminal ↗' : 'Scan Details';
+
+                card.innerHTML = `
+                    <div class="card-content">
+                        <div class="project-header">
+                            <span class="project-tag">${proj.category}</span>
+                            <div class="header-actions">
+                                <button class="like-btn ${isLiked ? 'liked' : ''}" onclick="toggleLike('${proj.id}')">
+                                    ♥ ${proj.likes || 0}
+                                </button>
+                                <button class="delete-btn" onclick="deleteProject('${proj.id}')" title="Terminate Data Node">
+                                    🗑
+                                </button>
+                            </div>
+                        </div>
+                        <h3 class="project-title">${proj.title}</h3>
+                        <div class="project-author">By ${proj.author}</div>
+                        <p class="project-desc">${proj.desc}</p>
+                        <div class="project-footer">
+                            <div class="view-count">👁 ${proj.views || 0} Scans</div>
+                            <a href="#" onclick="registerView('${proj.id}', '${linkVal}'); return false;" class="action-link">${linkText}</a>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+            apply3DEffect();
+        }
+
+        checkAndFixData();
+        setupNavigation();
+        refreshDashboardMath();
+    </script>
+</body>
+</html>
